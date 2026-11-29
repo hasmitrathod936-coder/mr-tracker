@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>M.R. Field & Sales Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f7f9; padding: 20px; }
+    .box { max-width: 480px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    h2 { color: #1a5276; margin-top: 0; }
+    label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
+    input { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+    button { width: 100%; margin-top: 18px; padding: 10px; background: #1a5276; color: #fff; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+    button:hover { background: #154360; }
+    .result { margin-top: 20px; padding: 15px; background: #eaf2f8; border-left: 4px solid #1a5276; border-radius: 5px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>M.R. Daily & Monthly Report</h2>
+
+    <label>M.R. ka Naam:</label>
+    <input type="text" id="mrName" placeholder="Jaise: Rahul Sharma">
+
+    <label>Location / Territory:</label>
+    <input type="text" id="location" placeholder="Jaise: Ahmedabad East">
+
+    <label>Aaj Ki Sales (₹):</label>
+    <input type="number" id="dailySales" placeholder="Jaise: 12000">
+
+    <label>Mahine Ka Target (₹):</label>
+    <input type="number" id="monthlyTarget" placeholder="Jaise: 200000">
+
+    <label>Mahine Ki Total Sales Ab Tak (₹):</label>
+    <input type="number" id="monthlyAchieved" placeholder="Jaise: 160000">
+
+    <button onclick="calculateReport()">Work Report & Incentive Nikalein</button>
+
+    <div class="result" id="outputBox"></div>
+  </div>
+
+  <script>
+    function calculateReport() {
+      const name = document.getElementById("mrName").value || "M.R. Employee";
+      const loc = document.getElementById("location").value || "Not Set";
+      const daily = Number(document.getElementById("dailySales").value) || 0;
+      const target = Number(document.getElementById("monthlyTarget").value) || 0;
+      const achieved = Number(document.getElementById("monthlyAchieved").value) || 0;
+
+      const productivity = target > 0 ? ((achieved / target) * 100).toFixed(1) : 0;
+      const yearlyProjection = achieved * 12;
+
+      // Incentive rule: 80% se upar achievement par 5% incentive, warna 2%
+      const rate = productivity >= 80 ? 0.05 : 0.02;
+      const incentive = Math.round(achieved * rate);
+
+      const box = document.getElementById("outputBox");
+      box.style.display = "block";
+      box.innerHTML = `
+        <strong>Field Work Summary</strong><br><br>
+        <strong>Naam:</strong> ${name} (${loc})<br>
+        <strong>Aaj Ka Kaam:</strong> ₹${daily.toLocaleString("en-IN")}<br>
+        <strong>Monthly Productivity:</strong> ${productivity}% (₹${achieved.toLocaleString("en-IN")} / ₹${target.toLocaleString("en-IN")})<br>
+        <strong>Yearly Target Pace:</strong> ₹${yearlyProjection.toLocaleString("en-IN")}<br>
+        <strong>Estimated Incentive:</strong> ₹${incentive.toLocaleString("en-IN")} (${rate * 100}%)
+      `;
+    }
+  </script>
+</body>
+</html>
