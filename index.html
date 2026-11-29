@@ -3,36 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>M.R. Field & Sales Tracker</title>
+  <title>M.R. Field & Sales Tracker (v2)</title>
   <style>
     body { font-family: Arial, sans-serif; background: #f4f7f9; padding: 20px; }
-    .box { max-width: 480px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .box { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     h2 { color: #1a5276; margin-top: 0; }
     label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
-    input { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-    button { width: 100%; margin-top: 18px; padding: 10px; background: #1a5276; color: #fff; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+    input, textarea { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-family: inherit; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    button { width: 100%; margin-top: 14px; padding: 10px; background: #1a5276; color: #fff; border: none; border-radius: 5px; font-size: 15px; cursor: pointer; }
     button:hover { background: #154360; }
-    .result { margin-top: 20px; padding: 15px; background: #eaf2f8; border-left: 4px solid #1a5276; border-radius: 5px; display: none; }
+    .gps-btn { background: #117864; margin-top: 8px; }
+    .gps-btn:hover { background: #0e6251; }
+    .gps-status { font-size: 12px; color: #117864; margin-top: 5px; font-weight: bold; }
+    .result { margin-top: 20px; padding: 15px; background: #eaf2f8; border-left: 4px solid #1a5276; border-radius: 5px; display: none; line-height: 1.6; }
   </style>
 </head>
 <body>
   <div class="box">
-    <h2>M.R. Daily & Monthly Report</h2>
+    <h2>M.R. Field Work & Sales Tracker</h2>
 
     <label>M.R. ka Naam:</label>
-    <input type="text" id="mrName" placeholder="Jaise: Rahul Sharma">
+    <input type="text" id="mrName" placeholder="Jaise: Hasmit Rathod">
 
-    <label>Location / Territory:</label>
+    <label>Territory / Area:</label>
     <input type="text" id="location" placeholder="Jaise: Ahmedabad East">
 
-    <label>Aaj Ki Sales (₹):</label>
-    <input type="number" id="dailySales" placeholder="Jaise: 12000">
+    <button type="button" class="gps-btn" onclick="getGPS()">📍 Live GPS Location Capture Karein</button>
+    <div id="gpsText" class="gps-status">GPS Location: Abhi capture nahi hui</div>
 
-    <label>Mahine Ka Target (₹):</label>
-    <input type="number" id="monthlyTarget" placeholder="Jaise: 200000">
+    <div class="row">
+      <div>
+        <label>Doctor Visits (Aaj):</label>
+        <input type="number" id="docVisits" placeholder="Jaise: 8">
+      </div>
+      <div>
+        <label>Chemist Visits (Aaj):</label>
+        <input type="number" id="chemVisits" placeholder="Jaise: 5">
+      </div>
+    </div>
+
+    <label>Din Bhar Ka Work Log (Start to End):</label>
+    <textarea id="workLog" rows="2" placeholder="Jaise: 10 AM Dr. Shah se order liya, 2 PM Civil Area chemist visit..."></textarea>
+
+    <div class="row">
+      <div>
+        <label>Aaj Ki Sales (₹):</label>
+        <input type="number" id="dailySales" placeholder="15000">
+      </div>
+      <div>
+        <label>Mahine Ka Target (₹):</label>
+        <input type="number" id="monthlyTarget" placeholder="200000">
+      </div>
+    </div>
 
     <label>Mahine Ki Total Sales Ab Tak (₹):</label>
-    <input type="number" id="monthlyAchieved" placeholder="Jaise: 160000">
+    <input type="number" id="monthlyAchieved" placeholder="170000">
 
     <button onclick="calculateReport()">Work Report & Incentive Nikalein</button>
 
@@ -40,9 +67,34 @@
   </div>
 
   <script>
+    let capturedGPS = "Not Captured";
+
+    function getGPS() {
+      const gpsText = document.getElementById("gpsText");
+      if (!navigator.geolocation) {
+        gpsText.innerText = "Aapke browser mein GPS support nahi hai.";
+        return;
+      }
+      gpsText.innerText = "Location dhundh rahe hain...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lon = pos.coords.longitude.toFixed(5);
+          capturedGPS = `${lat}, ${lon}`;
+          gpsText.innerHTML = `✅ Captured: ${capturedGPS} (<a href="https://maps.google.com/?q=${lat},${lon}" target="_blank">Map Dekhein</a>)`;
+        },
+        () => {
+          gpsText.innerText = "⚠️ Location permission allow karein.";
+        }
+      );
+    }
+
     function calculateReport() {
       const name = document.getElementById("mrName").value || "M.R. Employee";
       const loc = document.getElementById("location").value || "Not Set";
+      const docs = Number(document.getElementById("docVisits").value) || 0;
+      const chems = Number(document.getElementById("chemVisits").value) || 0;
+      const log = document.getElementById("workLog").value || "No notes added";
       const daily = Number(document.getElementById("dailySales").value) || 0;
       const target = Number(document.getElementById("monthlyTarget").value) || 0;
       const achieved = Number(document.getElementById("monthlyAchieved").value) || 0;
@@ -50,18 +102,21 @@
       const productivity = target > 0 ? ((achieved / target) * 100).toFixed(1) : 0;
       const yearlyProjection = achieved * 12;
 
-      // Incentive rule: 80% se upar achievement par 5% incentive, warna 2%
       const rate = productivity >= 80 ? 0.05 : 0.02;
       const incentive = Math.round(achieved * rate);
 
       const box = document.getElementById("outputBox");
       box.style.display = "block";
       box.innerHTML = `
-        <strong>Field Work Summary</strong><br><br>
+        <strong>📋 Complete M.R. Field Report</strong><br>
         <strong>Naam:</strong> ${name} (${loc})<br>
-        <strong>Aaj Ka Kaam:</strong> ₹${daily.toLocaleString("en-IN")}<br>
+        <strong>GPS Coordinates:</strong> ${capturedGPS}<br>
+        <strong>Field Visits:</strong> ${docs} Doctors | ${chems} Chemists (Total: ${docs + chems})<br>
+        <strong>Work Log:</strong> ${log}<br>
+        <hr>
+        <strong>Aaj Ki Sales:</strong> ₹${daily.toLocaleString("en-IN")}<br>
         <strong>Monthly Productivity:</strong> ${productivity}% (₹${achieved.toLocaleString("en-IN")} / ₹${target.toLocaleString("en-IN")})<br>
-        <strong>Yearly Target Pace:</strong> ₹${yearlyProjection.toLocaleString("en-IN")}<br>
+        <strong>Yearly Pace:</strong> ₹${yearlyProjection.toLocaleString("en-IN")}<br>
         <strong>Estimated Incentive:</strong> ₹${incentive.toLocaleString("en-IN")} (${rate * 100}%)
       `;
     }
