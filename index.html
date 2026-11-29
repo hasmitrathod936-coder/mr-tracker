@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>M.R. Field & Sales Tracker (v2)</title>
+  <title>M.R. Field & Sales Tracker (v3)</title>
   <style>
     body { font-family: Arial, sans-serif; background: #f4f7f9; padding: 20px; }
     .box { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
@@ -17,12 +17,14 @@
     .gps-btn { background: #117864; margin-top: 8px; }
     .gps-btn:hover { background: #0e6251; }
     .gps-status { font-size: 12px; color: #117864; margin-top: 5px; font-weight: bold; }
+    .api-badge { font-size: 12px; color: #555; background: #eef2f5; padding: 6px 10px; border-radius: 5px; margin-top: 10px; }
     .result { margin-top: 20px; padding: 15px; background: #eaf2f8; border-left: 4px solid #1a5276; border-radius: 5px; display: none; line-height: 1.6; }
   </style>
 </head>
 <body>
   <div class="box">
     <h2>M.R. Field Work & Sales Tracker</h2>
+    <div class="api-badge" id="apiStatus">API Rules: Cloudflare Worker se sync hoga</div>
 
     <label>M.R. ka Naam:</label>
     <input type="text" id="mrName" placeholder="Jaise: Hasmit Rathod">
@@ -67,6 +69,7 @@
   </div>
 
   <script>
+    const API_URL = "https://lingering-bar-6378.hasmitrathod936.workers.dev/";
     let capturedGPS = "Not Captured";
 
     function getGPS() {
@@ -89,7 +92,7 @@
       );
     }
 
-    function calculateReport() {
+    async function calculateReport() {
       const name = document.getElementById("mrName").value || "M.R. Employee";
       const loc = document.getElementById("location").value || "Not Set";
       const docs = Number(document.getElementById("docVisits").value) || 0;
@@ -99,16 +102,43 @@
       const target = Number(document.getElementById("monthlyTarget").value) || 0;
       const achieved = Number(document.getElementById("monthlyAchieved").value) || 0;
 
+      let companyName = "Pharma Field Ops";
+      let threshold = 80;
+      let highRate = 0.05;
+      let baseRate = 0.02;
+      let sourceLabel = "Default Rules";
+
+      const apiStatus = document.getElementById("apiStatus");
+      apiStatus.innerText = "API Rules: Cloudflare se fetch ho rahe hain...";
+
+      try {
+        const res = await fetch(API_URL);
+        if (res.ok) {
+          const rules = await res.json();
+          companyName = rules.company || companyName;
+          threshold = rules.thresholdPercent ?? threshold;
+          highRate = rules.highIncentiveRate ?? highRate;
+          baseRate = rules.baseIncentiveRate ?? baseRate;
+          sourceLabel = `Live API (${companyName})`;
+          apiStatus.innerText = `✅ Connected: ${companyName} | Target Slab: ${threshold}% (${(highRate * 100).toFixed(0)}% / ${(baseRate * 100).toFixed(0)}%)`;
+        } else {
+          apiStatus.innerText = "⚠️ API response issue — default rules use kiye gaye";
+        }
+      } catch (err) {
+        apiStatus.innerText = "⚠️ Offline/Fallback — default rules use kiye gaye";
+      }
+
       const productivity = target > 0 ? ((achieved / target) * 100).toFixed(1) : 0;
       const yearlyProjection = achieved * 12;
 
-      const rate = productivity >= 80 ? 0.05 : 0.02;
+      const rate = Number(productivity) >= threshold ? highRate : baseRate;
       const incentive = Math.round(achieved * rate);
 
       const box = document.getElementById("outputBox");
       box.style.display = "block";
       box.innerHTML = `
         <strong>📋 Complete M.R. Field Report</strong><br>
+        <strong>Company / Rule Source:</strong> ${sourceLabel}<br>
         <strong>Naam:</strong> ${name} (${loc})<br>
         <strong>GPS Coordinates:</strong> ${capturedGPS}<br>
         <strong>Field Visits:</strong> ${docs} Doctors | ${chems} Chemists (Total: ${docs + chems})<br>
@@ -117,7 +147,7 @@
         <strong>Aaj Ki Sales:</strong> ₹${daily.toLocaleString("en-IN")}<br>
         <strong>Monthly Productivity:</strong> ${productivity}% (₹${achieved.toLocaleString("en-IN")} / ₹${target.toLocaleString("en-IN")})<br>
         <strong>Yearly Pace:</strong> ₹${yearlyProjection.toLocaleString("en-IN")}<br>
-        <strong>Estimated Incentive:</strong> ₹${incentive.toLocaleString("en-IN")} (${rate * 100}%)
+        <strong>Estimated Incentive:</strong> ₹${incentive.toLocaleString("en-IN")} (${(rate * 100).toFixed(0)}% slab)
       `;
     }
   </script>
